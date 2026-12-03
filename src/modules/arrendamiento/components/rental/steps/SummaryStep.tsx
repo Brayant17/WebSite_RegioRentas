@@ -25,7 +25,7 @@ export default function SummaryStep() {
         setLoading(true)
         try {
             const folioSolicitud = await saveSolicitud(application);
-            updateFolio(folioSolicitud.folio)
+            updateFolio(folioSolicitud.data.folio)
             goToStep(8);
         } catch (error) {
             goToStep(9);

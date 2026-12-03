@@ -1,5 +1,5 @@
 // solicitud.service.ts
-import { checkSatusByFolio, SolicitudRepository } from "@/modules/arrendamiento/repositories/solicitud.repository"
+import { checkSatusByFolio, emailNotificationAdminsSolicitud, SolicitudRepository } from "@/modules/arrendamiento/repositories/solicitud.repository"
 import { uploadDocumentRepository } from "@/modules/arrendamiento/repositories/document.repository";
 import type { RentalApplication, Documents } from "../types/rental";
 import { HasGuarantor } from "../types/rental";
@@ -61,11 +61,11 @@ export async function saveSolicitud(application: RentalApplication) {
     const dtoSolicitud = toCreateApplicationDTO(applicationCopy);
     const response = await repository.createApplication(dtoSolicitud);
 
-    if (!response?.id) {
+    if (!response?.data.id) {
         throw new Error("La solicitud se guardó sin un identificador válido.");
     }
 
-    const personaId = response.persona_id;
+    const personaId = response.data.persona_id;
 
     if (!personaId) {
         throw new Error("No se recibió el identificador de la persona para registrar los documentos.");
@@ -77,10 +77,21 @@ export async function saveSolicitud(application: RentalApplication) {
         application.guarantor.hasGuarantor === HasGuarantor.Si
     );
 
+    // sendNotificationAdmins(applicationCopy.folio);
+
     return response;
+}
+
+function sendNotificationAdmins(folio: string){
+    emailNotificationAdminsSolicitud(folio);
 }
 
 export async function checkFolio(folio: string){
     const data = await checkSatusByFolio(folio)
     return data
+}
+
+// funciones de test
+export async function testSendNotification(folio: string){
+    emailNotificationAdminsSolicitud("RR-2026-000055");
 }
