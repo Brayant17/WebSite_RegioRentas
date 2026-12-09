@@ -274,7 +274,7 @@ export default function GuarantorStep() {
                                         name="address"
                                         render={({ field }) => (
                                             <FormItem>
-                                                <FormLabel>Address</FormLabel>
+                                                <FormLabel>Direccion</FormLabel>
                                                 <FormControl>
                                                     <Input 
                                                         placeholder="Ej. San marcos #000" 
