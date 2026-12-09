@@ -36,7 +36,8 @@ export function toCreateApplicationDTO(application: RentalApplication): CreateAp
                     apellido_materno: application.guarantor.maternalLastName,
                     correo: application.guarantor.email,
                     telefono: application.guarantor.phone,
-                    parentesco: application.guarantor.relationship ?? ""
+                    parentesco: application.guarantor.relationship ?? "",
+                    direccion: application.guarantor.address ?? "",
                 }
                 : undefined,
         referencias: application.references.map(reference => ({
