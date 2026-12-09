@@ -1,153 +1,106 @@
 import { z } from "zod";
 import {
-    EmploymentStatus,
-    EmploymentDuration,
-} from "@/modules/arrendamiento/types/rental";
+  EmploymentStatus,
+  EmploymentDuration,
+} from "@/modules/arrendamiento/types/rental.enums";
 
 export const EmploymentSchema = z
-    .object({
-        employmentStatus: z
-            .nativeEnum(EmploymentStatus)
-            .nullable()
-            .transform((value) => value ?? undefined)
-            .refine((value) => value !== undefined, {
-                message: "Selecciona una situación laboral",
-            }),
+  .object({
+    employmentStatus: z.nativeEnum(EmploymentStatus).nullable(),
+    company: z.string(),
+    position: z.string(),
+    monthlyIncome: z.coerce.number(),
+    phoneCompany: z.string(),
+    employmentDuration: z.nativeEnum(EmploymentDuration).nullable(),
+    supervisorName: z.string(),
+  })
+  .superRefine((data, ctx) => {
+    const addFieldError = (field: keyof typeof data, message: string) => {
+      ctx.addIssue({
+        code: "custom",
+        path: [field],
+        message,
+      });
+    };
 
-        company: z.string().min(2, "Ingrese el nombre de la empresa donde trabaja").optional(),
+    const requireText = (
+      value: string,
+      field: keyof typeof data,
+      message: string,
+    ) => {
+      if (value.trim().length < 2) {
+        addFieldError(field, message);
+      }
+    };
 
-        position: z.string().min(2, "Ingrese el puesto donde trabaja").optional(),
+    const requireIncome = () => {
+      if (data.monthlyIncome <= 0 || !Number.isFinite(data.monthlyIncome)) {
+        addFieldError("monthlyIncome", "Ingresa un ingreso mensual valido");
+      }
+    };
 
-        monthlyIncome: z.coerce.number().nonnegative().optional(),
+    const requireDuration = () => {
+      if (!data.employmentDuration) {
+        addFieldError(
+          "employmentDuration",
+          "Selecciona una antigüedad laboral",
+        );
+      }
+    };
 
-        phoneCompany: z.string().regex(/^\d{10}$/, "El teléfono debe tener exactamente 10 dígitos").optional(),
+    if (!data.employmentStatus) {
+      addFieldError("employmentStatus", "Selecciona una situación laboral");
+      return;
+    }
 
-        employmentDuration: z
-            .nativeEnum(EmploymentDuration)
-            .nullable()
-            .optional(),
+    switch (data.employmentStatus) {
+      case EmploymentStatus.Empleado: // Empleado
+        requireText(data.company, "company", "Ingresa el nombre de la empresa");
+        requireText(data.position, "position", "Ingresa el puesto");
+        requireIncome();
+        requireDuration();
 
-        supervisorName: z.string().min(2, "Ingrese el nombre de su jefe inmediato").optional(),
-    })
-    .superRefine((data, ctx) => {
-        const status = data.employmentStatus as EmploymentStatus | undefined;
-
-        if (!status) {
-            ctx.addIssue({
-                code: z.ZodIssueCode.custom,
-                path: ["employmentStatus"],
-                message: "Selecciona una situación laboral",
-            });
-            return;
+        if (!/^\d{10}$/.test(data.phoneCompany)) {
+          addFieldError(
+            "phoneCompany",
+            "El teléfono debe tener exactamente 10 dígitos",
+          );
         }
+        break;
 
-        switch (status) {
-            case EmploymentStatus.Empleado:
-                if (!data.company || data.company.trim().length < 2) {
-                    ctx.addIssue({
-                        code: z.ZodIssueCode.custom,
-                        path: ["company"],
-                        message: "Ingrese el nombre de la empresa",
-                    });
-                }
-                if (!data.position || data.position.trim().length < 2) {
-                    ctx.addIssue({
-                        code: z.ZodIssueCode.custom,
-                        path: ["position"],
-                        message: "Ingrese el puesto",
-                    });
-                }
-                if (data.monthlyIncome === undefined || data.monthlyIncome === null || data.monthlyIncome <= 0) {
-                    ctx.addIssue({
-                        code: z.ZodIssueCode.custom,
-                        path: ["monthlyIncome"],
-                        message: "Ingrese un salario válido",
-                    });
-                }
-                if (!data.employmentDuration) {
-                    ctx.addIssue({
-                        code: z.ZodIssueCode.custom,
-                        path: ["employmentDuration"],
-                        message: "Selecciona una antigüedad laboral",
-                    });
-                }
-                break;
+      case EmploymentStatus.Independiente: // Independiente
+        requireText(
+          data.position,
+          "position",
+          "Ingresa la actividad o profesión",
+        );
+        requireIncome();
+        requireDuration();
+        break;
 
-            case EmploymentStatus.Independiente:
-                if (!data.position || data.position.trim().length < 2) {
-                    ctx.addIssue({
-                        code: z.ZodIssueCode.custom,
-                        path: ["position"],
-                        message: "Ingrese la actividad o profesión",
-                    });
-                }
-                if (data.monthlyIncome === undefined || data.monthlyIncome === null || data.monthlyIncome <= 0) {
-                    ctx.addIssue({
-                        code: z.ZodIssueCode.custom,
-                        path: ["monthlyIncome"],
-                        message: "Ingrese un salario válido",
-                    });
-                }
-                if (!data.employmentDuration) {
-                    ctx.addIssue({
-                        code: z.ZodIssueCode.custom,
-                        path: ["employmentDuration"],
-                        message: "Selecciona una antigüedad laboral",
-                    });
-                }
-                break;
+      case EmploymentStatus.Empresario: //Empresario
+        requireText(data.company, "company", "Ingresa el nombre de la empresa");
+        requireText(data.position, "position", "Ingresa el cargo");
+        requireIncome();
+        requireDuration();
 
-            case EmploymentStatus.Empresario:
-                if (!data.company || data.company.trim().length < 2) {
-                    ctx.addIssue({
-                        code: z.ZodIssueCode.custom,
-                        path: ["company"],
-                        message: "Ingrese el nombre de la empresa",
-                    });
-                }
-                if (!data.position || data.position.trim().length < 2) {
-                    ctx.addIssue({
-                        code: z.ZodIssueCode.custom,
-                        path: ["position"],
-                        message: "Ingrese el cargo",
-                    });
-                }
-                if (data.monthlyIncome === undefined || data.monthlyIncome === null || data.monthlyIncome <= 0) {
-                    ctx.addIssue({
-                        code: z.ZodIssueCode.custom,
-                        path: ["monthlyIncome"],
-                        message: "Ingrese un salario válido",
-                    });
-                }
-                if (!data.employmentDuration) {
-                    ctx.addIssue({
-                        code: z.ZodIssueCode.custom,
-                        path: ["employmentDuration"],
-                        message: "Selecciona una antigüedad laboral",
-                    });
-                }
-                break;
-
-            case EmploymentStatus.Pensionado:
-                if (data.monthlyIncome === undefined || data.monthlyIncome === null || data.monthlyIncome <= 0) {
-                    ctx.addIssue({
-                        code: z.ZodIssueCode.custom,
-                        path: ["monthlyIncome"],
-                        message: "Ingrese un salario válido",
-                    });
-                }
-                break;
-
-            case EmploymentStatus.Estudiante:
-                // no requiere campos adicionales
-                break;
-
-            case EmploymentStatus.Otro:
-                // ingreso opcional
-                break;
+        if (!/^\d{10}$/.test(data.phoneCompany)) {
+          addFieldError(
+            "phoneCompany",
+            "El teléfono debe tener exactamente 10 dígitos",
+          );
         }
-    });
+        break;
 
-export type EmployForm = z.infer<typeof EmploymentSchema>;
-export type EmployFormInput = z.input<typeof EmploymentSchema>;
-export type EmployFormOutput = z.output<typeof EmploymentSchema>;
+      case EmploymentStatus.Pensionado: // Pensionado
+        requireIncome();
+        break;
+
+      case EmploymentStatus.Estudiante: // Estudiante
+      case EmploymentStatus.Otro: // Otro
+        break;
+    }
+  });
+
+export type Employment = z.output<typeof EmploymentSchema>
+export type EmploymentFormInput = z.input<typeof EmploymentSchema>;

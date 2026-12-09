@@ -42,13 +42,11 @@ import {
     employmentStatusOptions,
     type EnumOption,
 } from "@/modules/arrendamiento/constants/personal.constants";
-import { EmploymentStatus } from "@/modules/arrendamiento/types/rental";
-import type { Employment } from "@/modules/arrendamiento/types/rental";
-
+import { EmploymentStatus } from "@/modules/arrendamiento/types/rental.enums";
 import {
     EmploymentSchema,
-    type EmployFormInput,
-    type EmployFormOutput,
+    type EmploymentFormInput,
+    type Employment,
 } from "@/modules/arrendamiento/schemas/employment.schema";
 
 export default function EmploymentStep() {
@@ -59,7 +57,7 @@ export default function EmploymentStep() {
         previousStep
     } = useRentalStore();
 
-    const form = useForm<EmployFormInput, any, EmployFormOutput>({
+    const form = useForm<EmploymentFormInput, any, Employment>({
         resolver: zodResolver(EmploymentSchema),
         defaultValues: application.employment,
     });
@@ -74,12 +72,12 @@ export default function EmploymentStep() {
         form.reset(
             {
                 employmentStatus: status,
-                company: undefined,
-                position: undefined,
-                monthlyIncome: undefined,
-                phoneCompany: undefined,
+                company: "",
+                position: "",
+                monthlyIncome: 0,
+                phoneCompany: "",
                 employmentDuration: null,
-                supervisorName: undefined,
+                supervisorName: "",
             },
             {
                 keepErrors: false,
@@ -90,19 +88,9 @@ export default function EmploymentStep() {
         );
     }, [status, form]);
 
-    const onSubmit = (values: EmployFormOutput) => {
+    const onSubmit = (values: Employment) => {
         // normalize values to match Employment type in the store
-        const cleaned: Employment = {
-            company: values.company ?? "",
-            position: values.position ?? "",
-            monthlyIncome: values.monthlyIncome ?? 0,
-            supervisorName: values.supervisorName ?? "",
-            phoneCompany: values.phoneCompany ?? "",
-            employmentDuration: (values.employmentDuration ?? null) as any,
-            employmentStatus: values.employmentStatus as any,
-        };
-
-        updateEmployment(cleaned);
+        updateEmployment(values);
         nextStep();
     };
 
@@ -150,7 +138,7 @@ export default function EmploymentStep() {
                                                 itemToStringValue={(option) => option.label}
                                                 value={selected}
                                                 onValueChange={(option) =>
-                                                    field.onChange(option?.value ?? undefined)
+                                                    field.onChange(option?.value ?? null)
                                                 }
                                             >
                                                 <FormControl>
@@ -272,7 +260,7 @@ export default function EmploymentStep() {
                                                         itemToStringValue={(option) => option.label}
                                                         value={selected}
                                                         onValueChange={(option) =>
-                                                            field.onChange(option?.value ?? undefined)
+                                                            field.onChange(option?.value ?? null)
                                                         }
                                                     >
                                                         <FormControl>
@@ -377,7 +365,7 @@ export default function EmploymentStep() {
                                                         itemToStringValue={(option) => option.label}
                                                         value={selected}
                                                         onValueChange={(option) =>
-                                                            field.onChange(option?.value ?? undefined)
+                                                            field.onChange(option?.value ?? null)
                                                         }
                                                     >
                                                         <FormControl>
@@ -500,7 +488,7 @@ export default function EmploymentStep() {
                                                         itemToStringValue={(option) => option.label}
                                                         value={selected}
                                                         onValueChange={(option) =>
-                                                            field.onChange(option?.value ?? undefined)
+                                                            field.onChange(option?.value ?? null)
                                                         }
                                                     >
                                                         <FormControl>

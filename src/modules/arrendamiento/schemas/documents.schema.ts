@@ -1,27 +1,36 @@
 import { z } from "zod";
 
-const requiredFileSchema = z.instanceof(File, {
-  message: "Este documento es obligatorio.",
-});
-
-const optionalFileSchema = z.instanceof(File).optional();
+const fileSchema = z.union([
+    z.instanceof(File),
+    z.undefined(),
+]);
 
 export const DocumentsSchema = z.object({
+    officialId: fileSchema,
+    proofOfAddress: fileSchema,
+    proofOfIncome: fileSchema,
+    taxCertificate: fileSchema,
+    bankStatements: fileSchema,
+    guarantorOfficialId: fileSchema,
+    guarantorProofOfAddress: fileSchema,
+}).superRefine((data, ctx) => {
 
-    officialId: requiredFileSchema,
+    const requiredDocuments = [
+        "officialId",
+        "proofOfAddress",
+        "proofOfIncome",
+    ] as const;
 
-    proofOfAddress: requiredFileSchema,
-
-    proofOfIncome: requiredFileSchema,
-
-    taxCertificate: optionalFileSchema,
-
-    bankStatements: optionalFileSchema,
-
-    guarantorOfficialId: optionalFileSchema,
-
-    guarantorProofOfAddress: optionalFileSchema,
+    requiredDocuments.forEach((field) => {
+        if (!data[field]) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                path: [field],
+                message: "Este documento es obligatorio.",
+            });
+        }
+    });
 
 });
 
-export type DocumentsForm = z.infer<typeof DocumentsSchema>;
+export type Documents = z.infer<typeof DocumentsSchema>;

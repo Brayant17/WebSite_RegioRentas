@@ -50,7 +50,7 @@ import {
 
 import {
     HasGuarantor,
-} from "@/modules/arrendamiento/types/rental";
+} from "@/modules/arrendamiento/types/rental.enums";
 
 
 export default function GuarantorStep() {
@@ -59,10 +59,10 @@ export default function GuarantorStep() {
         updateGuarantor,
         updateDocuments,
         nextStep,
-        previousStep
+        previousStep,
     } = useRentalStore();
 
-    const form = useForm<GuarantorFormInput, any, GuarantorFormOutput>({
+    const form = useForm<GuarantorFormInput>({
         resolver: zodResolver(GuarantorSchema),
         defaultValues: application.guarantor,
     });
@@ -79,11 +79,12 @@ export default function GuarantorStep() {
                 phone: "",
                 hasGuarantor: HasGuarantor.No,
                 relationship: null,
+                address: ""
             });
             updateDocuments({
                 ...application.documents,
-                guarantorOfficialId: null,
-                guarantorProofOfAddress: null,
+                guarantorOfficialId: undefined,
+                guarantorProofOfAddress: undefined,
             });
             nextStep();
             return;
@@ -97,6 +98,7 @@ export default function GuarantorStep() {
             phone: values.phone ?? "",
             hasGuarantor: values.hasGuarantor ?? HasGuarantor.Si,
             relationship: values.relationship ?? null,
+            address: values.address ?? ""
         });
         nextStep();
     };
@@ -260,6 +262,23 @@ export default function GuarantorStep() {
                                                         placeholder="8112345678"
                                                         maxLength={10}
                                                         {...field}
+                                                    />
+                                                </FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+
+                                    <FormField
+                                        control={form.control}
+                                        name="address"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Address</FormLabel>
+                                                <FormControl>
+                                                    <Input 
+                                                        placeholder="Ej. San marcos #000" 
+                                                        {...field} 
                                                     />
                                                 </FormControl>
                                                 <FormMessage />

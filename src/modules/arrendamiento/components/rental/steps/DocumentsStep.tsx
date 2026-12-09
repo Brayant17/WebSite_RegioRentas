@@ -20,8 +20,7 @@ import { HasGuarantor } from "@/modules/arrendamiento/types/rental";
 
 import {
     DocumentsSchema,
-    type DocumentsForm,
-    type DocumentsFormInput,
+    type Documents,
 } from "@/modules/arrendamiento/schemas/documents.schema";
 
 import { DocumentUploader } from "../../DocumentUploader";
@@ -46,12 +45,12 @@ export default function DocumentsStep() {
         }
     );
 
-    const form = useForm<DocumentsForm>({
+    const form = useForm<Documents>({
         resolver: zodResolver(DocumentsSchema),
         defaultValues: application.documents,
     });
 
-    const onSubmit = (values: DocumentsForm) => {
+    const onSubmit = (values: Documents) => {
         updateDocuments(values);
         nextStep();
     };

@@ -13,8 +13,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
 interface DocumentUploaderProps {
-    value: File | null;
-    onChange: (file: File | null) => void;
+    value: File | undefined;
+    onChange: (file: File | undefined) => void;
 
     label: string;
     description?: string;
@@ -232,7 +232,7 @@ export function DocumentUploader({
                             type="button"
                             size="icon"
                             variant="ghost"
-                            onClick={() => onChange(null)}
+                            onClick={() => onChange(undefined)}
                         >
 
                             <X />
