@@ -3,7 +3,6 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  CardFooter,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -112,12 +111,6 @@ export default function SummaryStep() {
   const visibleDocuments = RENTAL_DOCUMENTS.filter(
     (document) => !document.isGuarantorDocument || hasGuarantor,
   );
-
-  const uploadedDocuments = visibleDocuments.filter(
-    (document) => application.documents[document.name]?.name,
-  );
-
-  const missingDocuments = visibleDocuments.length - uploadedDocuments.length;
 
   const formatDate = (date: string) => {
     if (!date) return "No especificada";
