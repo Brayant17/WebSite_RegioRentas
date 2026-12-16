@@ -44,8 +44,7 @@ import { useRentalStore } from "@/modules/arrendamiento/stores/rentalStore";
 
 import {
     PersonalSchema,
-    type PersonalFormInput,
-    type PersonalFormOutput,
+    type Personal,
 } from "@/modules/arrendamiento/schemas/personal.schema";
 
 
@@ -58,7 +57,7 @@ export default function PersonalStep() {
         
     } = useRentalStore();
 
-    const form = useForm<PersonalFormInput, any, PersonalFormOutput>({
+    const form = useForm<Personal>({
         resolver: zodResolver(PersonalSchema),
         defaultValues: application.personal,
     });
@@ -67,7 +66,7 @@ export default function PersonalStep() {
         previousStep();
     }
 
-    const onSubmit = (values: PersonalFormOutput) => {
+    const onSubmit = (values: Personal) => {
         updatePersonal(values);
         nextStep();
     };
@@ -188,7 +187,7 @@ export default function PersonalStep() {
                                                 items={genderOptions}
                                                 itemToStringValue={(option) => option.label}
                                                 value={selected}
-                                                onValueChange={(option) => field.onChange(option?.value ?? undefined)}
+                                                onValueChange={(option) => field.onChange(option?.value ?? null)}
                                             >
                                                 <FormControl>
                                                     <ComboboxInput
@@ -227,7 +226,7 @@ export default function PersonalStep() {
                                                 items={martialStatusOptions}
                                                 itemToStringValue={(option) => option.label}
                                                 value={selected}
-                                                onValueChange={(option) => field.onChange(option?.value ?? undefined)}
+                                                onValueChange={(option) => field.onChange(option?.value ?? null)}
                                             >
                                                 <FormControl>
                                                     <ComboboxInput

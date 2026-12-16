@@ -1,0 +1,11 @@
+---
+import AdminLayout from "@/layouts/AdminLayout.astro";
+import ArrendadorPage from "@/modules/admin/arrendamiento/arrendadores/ArrendadorPage";
+---
+
+<AdminLayout title="Configuracion de arrendadores">
+    <main class="p-6 space-y-4">
+        <h1 class="py-2">Configuracion de arrendadores</h1>
+        <ArrendadorPage client:load />
+    </main>
+</AdminLayout>

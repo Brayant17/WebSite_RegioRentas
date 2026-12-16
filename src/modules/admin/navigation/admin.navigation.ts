@@ -9,7 +9,8 @@ import {
   IconHelp,
   IconClipboardText,
   IconBuildingSkyscraper,
-  IconContract
+  IconContract,
+  IconUser
 } from "@tabler/icons-react"
 
 export const adminNavigation = {
@@ -78,5 +79,10 @@ export const adminNavigation = {
             url: "/admin/arrendamiento/contratos",
             icon: IconContract,
         },
+        {
+            name: "Config Arrendador",
+            url: "/admin/arrendamiento/arrendador",
+            icon: IconUser
+        }
     ],
 }

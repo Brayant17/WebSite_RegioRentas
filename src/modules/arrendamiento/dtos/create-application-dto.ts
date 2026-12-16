@@ -31,6 +31,7 @@ export interface CreateApplicationDTO {
         correo: string;
         telefono: string;
         parentesco: string; // <- Revisar
+        direccion: string;
     },
     referencias:
     {
