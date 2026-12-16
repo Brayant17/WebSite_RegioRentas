@@ -9,7 +9,7 @@ const personSelect = "id, nombre, apellido_paterno, apellido_materno, telefono, 
 
 export async function getContracts(): Promise<ContractSummary[]> {
   const { data, error } = await supabase.from("contratos").select(summarySelect)
-    .order("created_at", { ascending: false }).returns<ContractSummary[]>();
+    .order("created_at", { ascending: true }).returns<ContractSummary[]>();
   if (error) throw error;
   return data ?? [];
 }

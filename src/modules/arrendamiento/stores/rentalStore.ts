@@ -77,6 +77,7 @@ const initialApplication = (
         phone: "",
         hasGuarantor: null,
         relationship: null,
+        address: "",
     },
 
     employment: {

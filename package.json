@@ -66,6 +66,7 @@
     "react-hook-form": "^7.81.0",
     "react-sortablejs": "^6.1.4",
     "recharts": "^2.15.4",
+    "resend": "^6.39.0",
     "sonner": "^2.0.7",
     "sortablejs": "^1.15.6",
     "swiper": "^11.2.10",
