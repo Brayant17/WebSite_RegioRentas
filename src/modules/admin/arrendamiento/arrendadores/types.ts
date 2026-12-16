@@ -26,3 +26,10 @@ export interface PersonaMoralInsert {
   correo: string;
   estatus: string;
 }
+
+export type Representante = {
+  nombre: string;
+  correo: string;
+  telefono: string;
+  caracter: string;
+};

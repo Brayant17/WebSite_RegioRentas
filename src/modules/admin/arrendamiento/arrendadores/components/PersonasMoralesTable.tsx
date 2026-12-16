@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import EditPersonaMoralDialog from "./EditPersonaMoralDialog";
 
 const TABLE_COLUMN_COUNT = 7;
 
@@ -62,9 +63,7 @@ export default function PersonasMoralesTable() {
                   </Badge>
                 </TableCell>
                 <TableCell>
-                    <Button>
-                        Modal
-                    </Button>
+                    <EditPersonaMoralDialog personaMoral={personaMoral} />
                 </TableCell>
               </TableRow>
             ))
