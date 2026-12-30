@@ -1,18 +1,12 @@
 import { supabase } from "@/lib/supabaseClient";
-import type { PersonaMoral, PersonaMoralInsert } from "../types";
-
-interface Persona {
-  id: string;
-  nombre: string;
-  apellido_paterno: string;
-  correo: string;
-  telefono: string;
-}
-
-interface RepresentanteMoral {
-  caracter: string;
-  persona: Persona;
-}
+import type {
+  PersonaMoral,
+  PersonaMoralInsert,
+  PersonaMoralUpdated,
+  RepresentanteMoral,
+  RepresentanteUpdate,
+} from "../types";
+import type { Persona } from "../types";
 
 export async function findAllPersonasMorales(): Promise<PersonaMoral[]> {
   const { data, error } = await supabase
@@ -25,9 +19,7 @@ export async function findAllPersonasMorales(): Promise<PersonaMoral[]> {
   return data ?? [];
 }
 
-export async function getPersonaMoralById(
-  id: string
-): Promise<PersonaMoral> {
+export async function getPersonaMoralById(id: string): Promise<PersonaMoral> {
   const { data, error } = await supabase
     .from("personas_morales")
     .select("*")
@@ -50,6 +42,37 @@ export async function createPersonaMoral(
   if (error) throw error;
 
   return data;
+}
+
+export async function updatePersonaMoralById(
+  personaMoral: PersonaMoralUpdated,
+  idPersonaMoral: string,
+) {
+  const { data, error } = await supabase
+    .from("personas_morales")
+    .update(personaMoral)
+    .eq("id", idPersonaMoral);
+
+  if(error) throw error
+
+  console.log(data)
+
+  return data
+}
+
+export async function updateCaracterRepresentante(caracter: string, idPersonaFisica: string){
+  console.log(caracter);
+  const {data, error } = await supabase
+  .from("representantes_persona_moral")
+  .update({caracter: caracter})
+  .eq("persona_id", idPersonaFisica)
+  .select()
+
+  if(error) throw error
+
+  console.log(data)
+
+  return data
 }
 
 export async function findByIdRepresentanteMoral(
@@ -79,7 +102,7 @@ export async function findByIdRepresentanteMoral(
 
   const representante: RepresentanteMoral = {
     caracter: data.caracter,
-    persona: data.persona as unknown as Persona
+    persona: data.persona as unknown as Persona,
   };
 
   return representante;

@@ -64,7 +64,14 @@ test('proceso pendiente: estado, documento y firmantes; cancelar exige motivo y 
  state.process = pending(); let changed = 0;
  await render(createElement(SignatureProcessPanel, { contractId: C, onChanged: () => changed++ }));
  assert.match(text(), /Estado del proceso:PENDIENTE/); assert.match(text(), /Documento v3 \(CTR-2026-000001-v3\.pdf\)/);
- assert.deepEqual([...document.querySelectorAll('li')].map(li => li.textContent), ['ARRENDADOR: Empresa SA de CV (REPRESENTANTE LEGAL) — PENDIENTEGenerar enlace', 'FIADOR: Luis Pérez (POR DERECHO PROPIO) — PENDIENTEGenerar enlace']);
+ assert.deepEqual([...document.querySelectorAll('li')].map(li => ({
+  name: li.querySelector('p.font-medium')?.textContent,
+  role: li.querySelector('p.text-xs')?.textContent,
+  status: li.querySelector('span')?.textContent,
+ })), [
+  { name: 'Empresa SA de CV', role: 'ARRENDADOR · REPRESENTANTE LEGAL', status: 'PENDIENTE' },
+  { name: 'Luis Pérez', role: 'FIADOR · POR DERECHO PROPIO', status: 'PENDIENTE' },
+ ]);
  await click('Cancelar proceso de firma');
  assert.equal(button('Confirmar cancelación').disabled, true);
  await type('   '); assert.equal(button('Confirmar cancelación').disabled, true);
@@ -175,15 +182,16 @@ test('un fallo al consultar invitaciones se muestra sin ocultar el proceso', asy
 test('PDF final: enlaces solo al completarse; si todos firmaron y falta, lo indica; al completarse recarga la ficha', async () => {
  state.process = pending();
  for (const signer of state.process.firmantes) signer.estado = 'FIRMADO';
- let changed = 0;
- await render(createElement(SignatureProcessPanel, { contractId: C, onChanged: () => changed++ }));
+ let changed = 0, finalPdfLinks = null;
+ await render(createElement(SignatureProcessPanel, { contractId: C, onChanged: () => changed++, onFinalPdfLinks: links => { finalPdfLinks = links; } }));
  assert.match(text(), /el PDF final aún no está registrado/);
  assert.equal(document.querySelector('a[href*="pdf-final"]'), null);
+ assert.equal(finalPdfLinks, null);
  state.process = { ...state.process, estado: 'COMPLETADO' };
  await click('Actualizar estado');
- const urls = [...document.querySelectorAll('a[href*="pdf-final"]')].map(link => link.getAttribute('href'));
  const url = `/api/admin/arrendamiento/contratos/${C}/firmas/${P}/pdf-final`;
- assert.deepEqual(urls, [url, `${url}?descargar=1`]);
+ assert.deepEqual(finalPdfLinks, { viewUrl: url, downloadUrl: `${url}?descargar=1` });
+ assert.equal(document.querySelector('a[href*="pdf-final"]'), null, 'el panel entrega los enlaces al encabezado y no duplica las acciones');
  assert.equal(changed, 1);
  assert.equal(button('Actualizar estado'), undefined);
 });

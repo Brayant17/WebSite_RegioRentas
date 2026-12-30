@@ -8,18 +8,21 @@ import {
   DialogFooter,
   DialogClose,
 } from "@/components/ui/dialog";
-import type { PersonaMoral, Representante } from "../types";
+import type { PersonaMoral, PersonaMoralForm, Representante } from "../types";
 import { Field, FieldGroup } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 
 // service
 import {
   getRepresentanteMoral,
+  updatePersonaMoral,
   // setPersonaMoral,
 } from "../service/arrendador.service";
 import { SelectCustom } from "../../propiedades/components/SelectCustom";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 
 const CARACTER_LIST = [
   { label: "Representante legal", value: "REPRESENTANTE_LEGAL" },
@@ -30,33 +33,77 @@ const CARACTER_LIST = [
 
 export default function EditPersonaMoralDialog({
   personaMoral,
+  onSaved,
 }: {
   personaMoral: PersonaMoral;
+  onSaved?: () => void | Promise<void>;
 }) {
   const [representante, setRepresentante] = useState<Representante | null>(
     null,
   );
   const [caracter, setCaracter] = useState("");
+  const [isActive, setIsActive] = useState(personaMoral.estatus === "ACTIVA");
+  const [saving, setSaving] = useState(false);
 
-  const handleCaracter = (value: string)=>{
-    console.log(value);
-    setCaracter(value)
-  }
+  const handleCaracter = (value: string) => {
+    setCaracter(value);
+  };
+
+  useEffect(() => {
+    setIsActive(personaMoral.estatus === "ACTIVA");
+  }, [personaMoral.estatus]);
 
   useEffect(() => {
     async function fetchRepre() {
       const repre = await getRepresentanteMoral(personaMoral.id);
       setRepresentante(repre);
-      setCaracter(repre?.caracter ?? "")
+      setCaracter(repre?.caracter ?? "");
     }
 
     fetchRepre();
   }, [personaMoral.id]);
 
-  const handleSave = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSave = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const formulario = new FormData(e.currentTarget);
-    const data = Object.fromEntries(formulario.entries());
+    const formData = new FormData(e.currentTarget);
+    const data: PersonaMoralForm = {
+      razon_social: String(formData.get("razon_social") ?? ""),
+      nombre_comercial: String(formData.get("nombre_comercial") ?? ""),
+      rfc: String(formData.get("rfc") ?? ""),
+      estado: String(formData.get("estado") ?? ""),
+      ciudad: String(formData.get("ciudad") ?? ""),
+      codigo_postal: String(formData.get("codigo_postal") ?? ""),
+      correo: String(formData.get("correo") ?? ""),
+      domicilio: String(formData.get("domicilio") ?? ""),
+      telefono: String(formData.get("telefono") ?? ""),
+    };
+
+    const personaMoralIsActive: "ACTIVA" | "INACTIVA" = isActive
+      ? "ACTIVA"
+      : "INACTIVA";
+
+    const personaMoralAndRepresentante = {
+      personaMoral: data,
+      representante: representante
+        ? {
+            ...representante,
+            caracter,
+          }
+        : null,
+      estatus: personaMoralIsActive,
+    };
+
+    setSaving(true);
+    try {
+      await updatePersonaMoral(personaMoralAndRepresentante, personaMoral.id);
+      toast.success("Información actualizada correctamente.");
+      await onSaved?.();
+    } catch (error) {
+      console.error(error);
+      toast.error("No se pudo actualizar la información.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -138,14 +185,28 @@ export default function EditPersonaMoralDialog({
                 />
               </Field>
             </div>
-            <Field>
-              <Label htmlFor="correo">Correo</Label>
-              <Input
-                id="correo"
-                name="correo"
-                defaultValue={personaMoral.correo}
-              />
-            </Field>
+            <div className="flex gap-4">
+              <Field>
+                <Label htmlFor="correo">Correo</Label>
+                <Input
+                  id="correo"
+                  name="correo"
+                  defaultValue={personaMoral.correo}
+                />
+              </Field>
+              <Field className="flex items-center justify-between">
+                <Label htmlFor="estatus">Arrendador activo</Label>
+                <div className="flex items-center gap-2">
+                  <Switch
+                    id="estatus"
+                    checked={isActive}
+                    onCheckedChange={setIsActive}
+                    disabled={saving}
+                  />
+                  <span>{isActive ? "Activo" : "Inactivo"}</span>
+                </div>
+              </Field>
+            </div>
           </FieldGroup>
           <FieldGroup className="mt-4">
             <section
@@ -212,7 +273,7 @@ export default function EditPersonaMoralDialog({
           <DialogClose asChild>
             <Button variant="outline">Cancelar</Button>
           </DialogClose>
-          <Button type="submit" form="FormEditarArrendador">
+          <Button type="submit" form="FormEditarArrendador" disabled={saving}>
             Guardar
           </Button>
         </DialogFooter>
