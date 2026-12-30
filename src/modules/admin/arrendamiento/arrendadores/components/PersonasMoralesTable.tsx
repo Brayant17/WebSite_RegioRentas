@@ -58,12 +58,21 @@ export default function PersonasMoralesTable() {
                 <TableCell>{personaMoral.ciudad}</TableCell>
                 <TableCell>{personaMoral.estado}</TableCell>
                 <TableCell>
-                  <Badge className="bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300">
+                  <Badge
+                    className={
+                      personaMoral.estatus === "ACTIVA"
+                        ? "bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300"
+                        : "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300"
+                    }
+                  >
                     {personaMoral.estatus}
                   </Badge>
                 </TableCell>
                 <TableCell>
-                    <EditPersonaMoralDialog personaMoral={personaMoral} />
+                    <EditPersonaMoralDialog
+                      personaMoral={personaMoral}
+                      onSaved={reload}
+                    />
                 </TableCell>
               </TableRow>
             ))

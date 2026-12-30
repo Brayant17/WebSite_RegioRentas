@@ -1,13 +1,27 @@
 import * as repository from "../repositories/arrendador.repository";
-import type { Representante } from "../types";
+import type { Representante, UpdatePersonaMoralDTO } from "../types";
 
 export const getPersonasMorales = repository.findAllPersonasMorales;
 export const findPersonaMoral = repository.getPersonaMoralById;
 
-// export function setPersonaMoral(personaMoral){
-//     console.log(personaMoral);
-//     return;
-// }
+export async function updatePersonaMoral(
+  personaMoralAndRepresentante: UpdatePersonaMoralDTO,
+  idPersonaMoral: string,
+) {
+  const personaMoralDTO = {
+    ...personaMoralAndRepresentante.personaMoral,
+    estatus: personaMoralAndRepresentante.estatus,
+  };
+
+  await repository.updatePersonaMoralById(personaMoralDTO, idPersonaMoral);
+
+  if (!personaMoralAndRepresentante.representante) return;
+
+  await repository.updateCaracterRepresentante(
+    personaMoralAndRepresentante.representante.caracter,
+    personaMoralAndRepresentante.representante.id,
+  );
+}
 
 export async function getRepresentanteMoral(id: string): Promise<Representante | null> {
   const representante = await repository.findByIdRepresentanteMoral(id);
@@ -15,10 +29,11 @@ export async function getRepresentanteMoral(id: string): Promise<Representante |
   if(!representante) return null
   
   const representanteDTO = {
-    nombre: representante?.persona.nombre + " " + representante.persona.apellido_paterno,
-    correo: representante?.persona.correo,
-    telefono: representante?.persona.telefono,
-    caracter: representante?.caracter,
+    id: representante.persona.id,
+    nombre: representante.persona.nombre + " " + representante.persona.apellido_paterno,
+    correo: representante.persona.correo,
+    telefono: representante.persona.telefono,
+    caracter: representante.caracter,
   };
 
   return representanteDTO;
