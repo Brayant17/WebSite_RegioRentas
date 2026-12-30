@@ -11,6 +11,13 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { DataItem } from "../components/DataItem";
 import ContractForm from "./components/ContractForm";
 import {
@@ -288,59 +295,66 @@ export default function ContractDetailPage({
             />
           </section>
 
-          {contract.estado === "BORRADOR" && editing && (
-            <section
-              aria-labelledby="edit-contract-title"
-              className="rounded-xl border bg-card p-5 shadow-sm"
+          {contract.estado === "BORRADOR" && (
+            <Dialog
+              open={editing}
+              onOpenChange={(open) => {
+                if (!open && mutation.saving) return;
+                setEditing(open);
+              }}
             >
-              <h2
-                id="edit-contract-title"
-                className="mb-4 text-lg font-semibold"
-              >
-                Editar condiciones del borrador
-              </h2>
-              <ContractForm
-                key={contract.id}
-                editDraftVariables
-                initialValues={{
-                  fecha_inicio: contract.fecha_inicio ?? "",
-                  fecha_fin: contract.fecha_fin ?? "",
-                  renta: String(contract.renta ?? ""),
-                  deposito: String(contract.deposito ?? ""),
-                  dia_pago: String(contract.dia_pago ?? ""),
-                  costo_lavanderia: String(contract.costo_lavanderia ?? ""),
-                  domicilio_arrendador: contract.domicilio_arrendador ?? "",
-                  domicilio_arrendatario: contract.domicilio_arrendatario ?? "",
-                  domicilio_fiador: contract.domicilio_fiador ?? "",
-                  fecha_firma: contract.fecha_firma ?? "",
-                  lugar_firma: contract.lugar_firma ?? "",
-                }}
-                saving={mutation.saving}
-                error={mutation.error}
-                submitLabel="Guardar cambios"
-                onCancel={() => setEditing(false)}
-                onSubmit={async (values) => {
-                  const updated = await mutation.update(contract.id, values);
-                  if (updated) {
-                    setEditing(false);
-                    setSuccess(true);
-                    reload();
-                  }
-                }}
-              />
-              {mutation.error && (
-                <Button
-                  variant="outline"
-                  disabled={mutation.saving}
-                  onClick={() => {
-                    setEditing(false);
-                    reload();
+              <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
+                <DialogHeader>
+                  <DialogTitle>Editar condiciones del borrador</DialogTitle>
+                  <DialogDescription>
+                    Actualiza las condiciones, domicilios contractuales y datos
+                    de firma del borrador.
+                  </DialogDescription>
+                </DialogHeader>
+                <ContractForm
+                  key={contract.id}
+                  editDraftVariables
+                  initialValues={{
+                    fecha_inicio: contract.fecha_inicio ?? "",
+                    fecha_fin: contract.fecha_fin ?? "",
+                    renta: String(contract.renta ?? ""),
+                    deposito: String(contract.deposito ?? ""),
+                    dia_pago: String(contract.dia_pago ?? ""),
+                    costo_lavanderia: String(contract.costo_lavanderia ?? ""),
+                    domicilio_arrendador: contract.domicilio_arrendador ?? "",
+                    domicilio_arrendatario:
+                      contract.domicilio_arrendatario ?? "",
+                    domicilio_fiador: contract.domicilio_fiador ?? "",
+                    fecha_firma: contract.fecha_firma ?? "",
+                    lugar_firma: contract.lugar_firma ?? "",
                   }}
-                >
-                  Actualizar detalle
-                </Button>
-              )}
-            </section>
+                  saving={mutation.saving}
+                  error={mutation.error}
+                  submitLabel="Guardar cambios"
+                  onCancel={() => setEditing(false)}
+                  onSubmit={async (values) => {
+                    const updated = await mutation.update(contract.id, values);
+                    if (updated) {
+                      setEditing(false);
+                      setSuccess(true);
+                      reload();
+                    }
+                  }}
+                />
+                {mutation.error && (
+                  <Button
+                    variant="outline"
+                    disabled={mutation.saving}
+                    onClick={() => {
+                      setEditing(false);
+                      reload();
+                    }}
+                  >
+                    Actualizar detalle
+                  </Button>
+                )}
+              </DialogContent>
+            </Dialog>
           )}
 
           <div className="grid items-start gap-5 xl:grid-cols-[1.15fr_0.85fr]">
@@ -366,7 +380,7 @@ export default function ContractDetailPage({
                     Datos principales y fechas acordadas.
                   </p>
                 </div>
-                {contract.estado === "BORRADOR" && !editing && (
+                {contract.estado === "BORRADOR" && (
                   <Button
                     size="sm"
                     onClick={() => {

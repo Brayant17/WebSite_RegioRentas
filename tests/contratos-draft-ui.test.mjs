@@ -20,6 +20,7 @@ registerHooks({resolve(specifier,context,next){
  if(specifier==='./firmas/components/SignatureProcessPanel')return moduleSource('import {useEffect} from "react";export function SignatureProcessPanel({onFinalPdfLinks}){const r=globalThis[Symbol.for("draft.ui")];useEffect(()=>{onFinalPdfLinks?.(r.signatureLinks)},[onFinalPdfLinks,r.signatureLinks]);return null}');
  if(specifier==='./partes/DraftLandlordEditor')return moduleSource('export function DraftLandlordEditor(){return null}');
  if(specifier==='../components/DataItem')return moduleSource('import {createElement} from "react";export function DataItem({label,value}){return createElement("p",null,label+": "+value)}');
+ if(specifier==='@/components/ui/dialog')return moduleSource('import {createElement} from "react";export function Dialog({open,children}){return open?createElement("div",{"data-dialog":"open"},children):null};export function DialogContent({children}){return createElement("div",{"data-dialog-content":true},children)};export function DialogDescription({children}){return createElement("p",null,children)};export function DialogHeader({children}){return createElement("header",null,children)};export function DialogTitle({children}){return createElement("h2",null,children)}');
  if(specifier.startsWith('@/components/ui/')) {
   const [name,tag]=specifier.endsWith('button')?['Button','button']:specifier.endsWith('input')?['Input','input']:specifier.endsWith('badge')?['Badge','span']:['Label','label'];
   return moduleSource('import {createElement} from "react";export function '+name+'({asChild,variant,...props}){return createElement("'+tag+'",props)}');
@@ -44,6 +45,8 @@ test('BORRADOR: captura, guarda, recarga, reabre y limpia variables sin copiar d
  try {
   await act(async()=>root.render(createElement(Detail,{contractId:'contract'})));
   await click('Editar borrador');
+  assert.ok(document.querySelector('[data-dialog="open"]'));
+  assert.ok(document.querySelector('[data-dialog-content] form'));
   assert.equal(document.querySelector('[name="costo_lavanderia"]').value,'');
   assert.equal(document.querySelector('[name="costo_lavanderia"]').required,false);
   assert.equal(document.querySelector('[name="domicilio_arrendador"]').value,'');
