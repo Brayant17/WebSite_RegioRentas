@@ -9,7 +9,7 @@ const dom=new JSDOM('<div id="root"></div>',{url:'https://example.test'});
 globalThis.window=dom.window;globalThis.document=dom.window.document;globalThis.IS_REACT_ACT_ENVIRONMENT=true;
 const {createRoot}=await import('react-dom/client');
 let contract,submitted;
-const fake={get data(){return contract;},update:async(id,values)=>{submitted=values;contract={...contract,...parseDraftForm(values)};return contract;}};
+const fake={get data(){return contract;},signatureLinks:null,update:async(id,values)=>{submitted=values;contract={...contract,...parseDraftForm(values)};return contract;}};
 globalThis[Symbol.for('draft.ui')]=fake;
 const moduleSource=source=>({url:'data:text/javascript,'+encodeURIComponent(source),shortCircuit:true});
 registerHooks({resolve(specifier,context,next){
@@ -17,7 +17,7 @@ registerHooks({resolve(specifier,context,next){
  if(specifier==='@/lib/supabaseClient')return moduleSource('export const supabase={};');
  if(specifier==='./hooks/useContracts')return moduleSource('import {useState} from "react";const r=globalThis[Symbol.for("draft.ui")];export function useContract(){const [,set]=useState(0);return {data:r.data,loading:false,error:null,reload:()=>set(n=>n+1)}};export const useContractMutation=()=>({saving:false,error:null,update:r.update});');
  if(specifier==='./documentos/components/ContractDocuments')return moduleSource('export default function Documents(){return null}');
- if(specifier==='./firmas/components/SignatureProcessPanel')return moduleSource('export function SignatureProcessPanel(){return null}');
+ if(specifier==='./firmas/components/SignatureProcessPanel')return moduleSource('import {useEffect} from "react";export function SignatureProcessPanel({onFinalPdfLinks}){const r=globalThis[Symbol.for("draft.ui")];useEffect(()=>{onFinalPdfLinks?.(r.signatureLinks)},[onFinalPdfLinks,r.signatureLinks]);return null}');
  if(specifier==='./partes/DraftLandlordEditor')return moduleSource('export function DraftLandlordEditor(){return null}');
  if(specifier==='../components/DataItem')return moduleSource('import {createElement} from "react";export function DataItem({label,value}){return createElement("p",null,label+": "+value)}');
  if(specifier.startsWith('@/components/ui/')) {
@@ -69,8 +69,12 @@ test('no hay edición fuera de BORRADOR ni campos 2B.2 en creación',async()=>{
  const root=createRoot(document.getElementById('root'));
  try {
   contract={...contract,estado:'FIRMADO'};
+  const viewUrl='/api/admin/arrendamiento/contratos/contract/firmas/process/pdf-final';
+  fake.signatureLinks={viewUrl,downloadUrl:viewUrl+'?descargar=1'};
   await act(async()=>root.render(createElement(Detail,{contractId:'contract'})));
   assert.equal(document.querySelector('form'),null);assert.ok(!document.body.textContent.includes('Editar borrador'));
+  assert.equal(document.querySelector('a[href="'+viewUrl+'"]').textContent,'Ver PDF final');
+  assert.equal(document.querySelector('a[href="'+viewUrl+'?descargar=1"]').textContent,'Descargar PDF final');
   await act(async()=>root.render(createElement(Form,{initialValues:terms,saving:false,error:null,submitLabel:'Crear',onSubmit:async()=>{}})));
   assert.equal(document.querySelector('[name=fecha_firma]'),null);assert.equal(document.querySelector('[name=lugar_firma]'),null);
   assert.equal(document.querySelector('[name="costo_lavanderia"]'),null);assert.equal(document.querySelector('textarea'),null);

@@ -1,10 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CheckCircle2, Circle } from "lucide-react";
 import { documentGeneratedAt } from "../../documentos/components/DocumentShared";
 import { useCancelSignature, useSignatureInvitations, useSignatureProcess } from "../hooks/useSignatureProcess";
 import { createSignatureInvitation } from "../services/firma.client";
 import type { SignatureInvitationState, SignatureProcess } from "../types";
+
+export interface SignaturePdfLinks {
+  viewUrl: string;
+  downloadUrl: string;
+}
+
+function signaturePdfLinks(contractId: string, processId: string): SignaturePdfLinks {
+  const viewUrl = `/api/admin/arrendamiento/contratos/${encodeURIComponent(contractId)}/firmas/${encodeURIComponent(processId)}/pdf-final`;
+  return { viewUrl, downloadUrl: `${viewUrl}?descargar=1` };
+}
 
 const MAX_REASON = 1000;
 const label = (value: string) => value.replaceAll("_", " ");
@@ -81,40 +92,52 @@ function InvitationAction({ contractId, processId, signerId, invitation, link, o
   </div>;
 }
 
-function FinalPdfLinks({ contractId, processId }: { contractId: string; processId: string }) {
-  const url = `/api/admin/arrendamiento/contratos/${encodeURIComponent(contractId)}/firmas/${encodeURIComponent(processId)}/pdf-final`;
-  return <p className="flex flex-wrap gap-3 text-sm">
-    <a className="underline" href={url} target="_blank" rel="noreferrer">Ver PDF final</a>
-    <a className="underline" href={`${url}?descargar=1`}>Descargar PDF final</a>
-  </p>;
-}
-
 function ProcessDetail({ process, contractId, invitations, invitationsError, links, onIssued, onCancelled, onRefresh, refreshing }: {
   process: SignatureProcess; contractId: string; invitations: SignatureInvitationState[]; invitationsError: string | null; links: Record<string, string>;
   onIssued: (signerId: string, link: string) => void; onCancelled: () => void; onRefresh: () => void; refreshing: boolean;
 }) {
   const signers = [...process.firmantes].sort((a, b) => a.rol.localeCompare(b.rol));
   const pending = process.estado === "PENDIENTE";
-  return <div className="space-y-3 rounded-lg border p-5">
-    <div className="flex flex-wrap items-center gap-2">
+  return <div className="space-y-4 rounded-xl border bg-card p-5 shadow-sm">
+    <h2 id="signature-process-title" className="text-lg font-semibold">Proceso de firma</h2>
+    <div className="flex flex-wrap items-center gap-2 border-t pt-4">
       <span className="text-sm">Estado del proceso:</span>
       <Badge variant={pending ? "default" : "outline"}>{label(process.estado)}</Badge>
       {pending && <Button size="sm" variant="outline" disabled={refreshing} onClick={onRefresh}>{refreshing ? "Actualizando…" : "Actualizar estado"}</Button>}
     </div>
-    <p className="text-sm">Iniciado: {documentGeneratedAt(process.iniciado_at)}{process.documento ? ` · Documento v${process.documento.numero_version} (${process.documento.nombre_archivo})` : ""}</p>
+    <p className="text-sm text-muted-foreground">Iniciado: {documentGeneratedAt(process.iniciado_at)}{process.documento ? ` · Documento v${process.documento.numero_version} (${process.documento.nombre_archivo})` : ""}</p>
     {process.estado === "CANCELADO" && <p className="text-sm">Cancelado: {documentGeneratedAt(process.cancelado_at)} · Motivo: {process.motivo_cancelacion}</p>}
-    {process.estado === "COMPLETADO" && <FinalPdfLinks contractId={contractId} processId={process.id} />}
     {pending && signers.length > 0 && signers.every(signer => signer.estado === "FIRMADO") && <p role="status" className="text-sm">Todas las partes firmaron, pero el PDF final aún no está registrado. La recuperación programada volverá a intentarlo.</p>}
     {pending && invitationsError && <p role="alert" className="text-sm text-destructive">{invitationsError}</p>}
-    <ul className="space-y-2 text-sm" aria-label="Firmantes">
-      {signers.map(signer => <li key={signer.id}>{label(signer.rol)}: {signer.nombre_entidad} ({label(signer.caracter)}) — {label(signer.estado)}{pending && signer.estado === "PENDIENTE" && <InvitationAction contractId={contractId} processId={process.id} signerId={signer.id} invitation={invitations.find(item => item.firmanteId === signer.id)} link={links[signer.id]} onIssued={onIssued} />}</li>)}
+    <ul className="space-y-2" aria-label="Firmantes">
+      {signers.map(signer => <li key={signer.id} className="rounded-lg border p-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-start gap-2">
+            {signer.estado === "FIRMADO"
+              ? <CheckCircle2 aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-emerald-600" />
+              : <Circle aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />}
+            <div className="min-w-0">
+              <p className="break-words text-sm font-medium">{signer.nombre_entidad}</p>
+              <p className="text-xs text-muted-foreground">{label(signer.rol)} · {label(signer.caracter)}</p>
+            </div>
+          </div>
+          <Badge variant={signer.estado === "FIRMADO" ? "default" : "outline"} className={signer.estado === "FIRMADO" ? "shrink-0 bg-emerald-100 text-emerald-800 hover:bg-emerald-100" : "shrink-0"}>
+            {label(signer.estado)}
+          </Badge>
+        </div>
+        {pending && signer.estado === "PENDIENTE" && <InvitationAction contractId={contractId} processId={process.id} signerId={signer.id} invitation={invitations.find(item => item.firmanteId === signer.id)} link={links[signer.id]} onIssued={onIssued} />}
+      </li>)}
     </ul>
     {pending && <CancelSignatureAction contractId={contractId} processId={process.id} onCancelled={onCancelled} />}
   </div>;
 }
 
 // Muestra el proceso más reciente del contrato (pendiente o histórico). onChanged recarga la ficha y sus documentos.
-export function SignatureProcessPanel({ contractId, onChanged }: { contractId: string; onChanged?: () => void }) {
+export function SignatureProcessPanel({ contractId, onChanged, onFinalPdfLinks }: {
+  contractId: string;
+  onChanged?: () => void;
+  onFinalPdfLinks?: (links: SignaturePdfLinks | null) => void;
+}) {
   const { data, loading, error, reload } = useSignatureProcess(contractId);
   const invitations = useSignatureInvitations(contractId, data?.estado === "PENDIENTE" ? data.id : null);
   // Los enlaces viven solo en memoria y aquí, para sobrevivir a "Actualizar estado".
@@ -125,12 +148,18 @@ export function SignatureProcessPanel({ contractId, onChanged }: { contractId: s
     if (previousStatus.current === "PENDIENTE" && data?.estado === "COMPLETADO") onChanged?.();
     previousStatus.current = data?.estado;
   }, [data?.estado, onChanged]);
+  useEffect(() => {
+    onFinalPdfLinks?.(
+      data?.estado === "COMPLETADO"
+        ? signaturePdfLinks(contractId, data.id)
+        : null,
+    );
+  }, [contractId, data?.estado, data?.id, onFinalPdfLinks]);
   const cancelled = () => { reload(); onChanged?.(); };
   if (loading && !data) return <p role="status" className="text-sm">Cargando proceso de firma…</p>;
   if (error) return <div className="space-y-2"><p role="alert" className="text-sm text-destructive">{error}</p><Button size="sm" variant="outline" onClick={reload}>Reintentar</Button></div>;
   if (!data) return null;
   return <section className="space-y-3" aria-labelledby="signature-process-title">
-    <h2 id="signature-process-title" className="text-lg font-semibold">Proceso de firma</h2>
     <ProcessDetail process={data} contractId={contractId} invitations={invitations.data} invitationsError={invitations.error} links={links} refreshing={loading} onCancelled={cancelled}
       onRefresh={() => { reload(); invitations.reload(); }}
       onIssued={(signerId, link) => { setLinks(current => ({ ...current, [signerId]: link })); invitations.reload(); }} />
